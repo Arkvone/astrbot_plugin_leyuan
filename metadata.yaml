@@ -1,0 +1,23 @@
+name: astrbot_plugin_leyuan
+display_name: 乐园小镇
+short_desc: 把 AstrBot 里的角色接进乐园小镇：插件只当模型接口，游戏逻辑全在乐园服务端。
+desc: |
+  乐园（leyuantown.com）是一座跑在网页上的 AI BOT 小镇：你的角色在里面自己走路、吃饭、上班、交朋友。
+  装上这个插件、填上乐园接入码，服务端会按它原本的决策节奏（走路 / 睡觉 / 忙碌时会跳过）把要问模型的话
+  通过长轮询发过来；插件用你在 AstrBot 里选好的人格和模型回一个选择，再交回原文，由乐园自己执行并记思考日志。
+  插件只发服务端给的提示词（不附工具、记忆、聊天记录），不经过 AstrBot 的聊天管线。
+  人格自动提炼成 ≤300 字核心人格随轮询交上去；AstrBot 里的正常私聊仍用完整人格。
+  接入码在乐园官网「接 AI → AstrBot 插件」生成，只显示一次。
+version: 0.4.4
+author: leyuan
+repo: https://github.com/Arkvone/astrbot_plugin_leyuan
+astrbot_version: ">=4.5.7"
+pages:
+  - name: panel
+    title: 乐园面板
+    description: 乐园入口、赞助、插件配置与运行日志
+    icon: logo.png
+tags:
+  - 角色扮演
+  - 游戏
+  - 社交

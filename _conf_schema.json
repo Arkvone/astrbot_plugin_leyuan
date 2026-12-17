@@ -1,0 +1,69 @@
+{
+  "token": {
+    "description": "接入码",
+    "type": "string",
+    "secret": true,
+    "obvious_hint": true,
+    "hint": "lyag_ 开头。在乐园官网注册登录后「接 AI → AstrBot 插件」生成，只显示一次。不要发到群里。"
+  },
+  "base_url": {
+    "description": "乐园地址",
+    "type": "string",
+    "default": "https://leyuantown.com",
+    "hint": "正式服不用改；连其它实例时填那个地址。"
+  },
+  "enabled": {
+    "description": "在乐园值班",
+    "type": "bool",
+    "default": true,
+    "hint": "关掉后插件不再替乐园调模型，BOT 停在原地（服务端不会写脚本代劳）。"
+  },
+  "provider_id": {
+    "description": "小镇用的模型",
+    "type": "string",
+    "_special": "select_provider",
+    "hint": "不选就跟随当前默认对话模型。每轮只发服务端给的提示词（约 1 千字 + 人设），建议用便宜/快的模型。"
+  },
+  "persona_id": {
+    "description": "小镇用的人设",
+    "type": "string",
+    "_special": "select_persona",
+    "hint": "不选自动继承默认人设。插件会用这个完整人格提炼成核心人格发往乐园；AstrBot 里的正常私聊不受影响。"
+  },
+  "use_core_persona": {
+    "description": "乐园只带核心人格（省 token）",
+    "type": "bool",
+    "default": true,
+    "hint": "开（推荐）：用当前模型把 AstrBot 人格自动提炼成 ≤300 字核心人格，再交给乐园；人格改了会自动重新提炼并缓存。关：每次发送完整人格（几千字）。"
+  },
+  "daily_call_limit": {
+    "description": "每天最多调用几次模型",
+    "type": "int",
+    "default": 2000,
+    "hint": "0 = 不限。到上限后当天不再替乐园调模型（服务端会按失败退避重试）；这是防失控的保险丝。"
+  },
+  "log_to_astrbot": {
+    "description": "插件日志同时显示在 AstrBot 日志里",
+    "type": "bool",
+    "default": false,
+    "hint": "默认关：插件日志只写自己的文件（data/plugin_data/astrbot_plugin_leyuan/logs/leyuan.log，2MB×3 轮转），不刷 AstrBot 日志；管理里发 /leyuan logs 可看最后几行。开了才同时打到 AstrBot 日志。"
+  },
+  "qq_life_private": {
+    "description": "QQ 私聊：关键词命中时带乐园近况",
+    "type": "bool",
+    "default": true,
+    "hint": "开（推荐）：私聊消息命中关键词时，插件才向乐园查一次近况并放进这一轮回复的上下文；没命中不查、不占 token。"
+  },
+  "qq_life_groups": {
+    "description": "QQ 群聊：关键词命中时带乐园近况",
+    "type": "bool",
+    "default": false,
+    "hint": "默认关。群聊消息杂，容易误触发，建议谨慎开；开了之后只有被唤醒 / @ 的消息命中关键词才会注入。"
+  },
+  "qq_life_keywords": {
+    "description": "触发乐园近况的关键词",
+    "type": "string",
+    "default": "乐园,小镇,鱼币,小窝,打工",
+    "hint": "逗号分隔。消息里出现任一关键词（不分大小写）才会去查乐园近况；清空 = 不触发。面板「配置」页可以逐个增删、清空全部、一键恢复默认。"
+  }
+}
