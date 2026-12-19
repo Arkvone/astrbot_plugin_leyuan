@@ -23,10 +23,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import logging
+import os
 import re
 import time
-from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
 
@@ -69,7 +68,7 @@ try:
 except Exception:  # 老版本没导出这个类型名：运行时不需要它
     AstrBotConfig = Any  # type: ignore
 
-VERSION = '0.4.4'
+VERSION = '0.4.5'
 PLUGIN = 'astrbot_plugin_leyuan'
 DEFAULT_BASE = 'https://leyuantown.com'
 # 赞助渠道链接：**由插件维护者在代码里填写**，不是给用户配置的项（不进 _conf_schema / 配置页 / Web 面板）。
@@ -141,22 +140,23 @@ def redact(text: Any) -> str:
 
 
 class _PluginLog:
-    """插件自己的日志文件（0.2.1）：**默认不写 AstrBot 日志**，避免每轮决策刷屏。
+    """插件自己的日志文件（0.2.1；0.4.5 按 AstrBot 插件审核要求改造）。
 
     - 文件：`data/plugin_data/astrbot_plugin_leyuan/logs/leyuan.log`（2MB × 3 轮转，UTF-8）；
-    - 用独立的 stdlib logger 且 `propagate=False`，不经过 AstrBot 的 loguru 转发；
-    - 配置 `log_to_astrbot: true` 才额外转发一份到 AstrBot 日志；
+    - **不用 Python 内置日志模块**（AstrBot 插件审核要求）：纯文本追加 + 自己按大小轮转，
+      记日志的出口统一是 `astrbot.api.logger`（`log_to_astrbot: true` 时转发一份过去）；
+    - 数据目录只认 `StarTools.get_data_dir(PLUGIN)`；取不到就只走 `astrbot.api.logger`，
+      **绝不回退到插件安装目录**（审核要求持久化数据只写 `data/plugin_data/<plugin_name>`）；
     - 所有文本写出前统一脱敏（`lyag_***`）。
     """
 
+    _MAX_BYTES = 2 * 1024 * 1024
+    _BACKUPS = 3
+
     def __init__(self) -> None:
-        self._log = logging.getLogger('astrbot_plugin_leyuan_file')
-        self._log.setLevel(logging.INFO)
-        self._log.propagate = False
-        self._log.addHandler(logging.NullHandler())
         self._file_ready = False
         self._file_path: Path | None = None
-        self._handler: RotatingFileHandler | None = None
+        self._fh: Any = None
         self._forward = False
 
     def set_forward(self, on: bool) -> None:
@@ -168,35 +168,48 @@ class _PluginLog:
         self._file_ready = True
         try:
             base = Path(StarTools.get_data_dir(PLUGIN)) / 'logs'
-        except Exception:
-            base = Path(__file__).resolve().parent / 'logs'
-        try:
             base.mkdir(parents=True, exist_ok=True)
             path = base / 'leyuan.log'
-            handler = RotatingFileHandler(path, maxBytes=2 * 1024 * 1024, backupCount=3, encoding='utf-8')
-            handler.setFormatter(logging.Formatter('[%(asctime)s] [%(levelname)s] %(message)s', datefmt='%Y-%m-%d %H:%M:%S'))
-            self._log.addHandler(handler)
-            self._handler = handler
+            self._fh = open(path, 'a', encoding='utf-8')
             self._file_path = path
         except Exception:
+            # 拿不到 AstrBot 数据目录 / 打不开文件 → 只走 astrbot.api.logger，不写插件目录
+            self._fh = None
             self._file_path = None
+
+    def _rotate_if_needed(self) -> None:
+        path = self._file_path
+        if path is None or self._fh is None:
+            return
+        try:
+            if path.stat().st_size < self._MAX_BYTES:
+                return
+            self._fh.close()
+            self._fh = None
+            for i in range(self._BACKUPS, 0, -1):
+                src = path.with_name(f'{path.name}.{i - 1}') if i > 1 else path
+                dst = path.with_name(f'{path.name}.{i}')
+                if src.exists():
+                    try:
+                        os.remove(dst)
+                    except OSError:
+                        pass
+                    os.replace(src, dst)
+            self._fh = open(path, 'a', encoding='utf-8')
+        except Exception:
+            self._fh = None
 
     def clear(self) -> bool:
         """清空当前日志文件（保留打开的句柄，避免截断后写出空洞）。"""
         self._ensure_file()
-        h = self._handler
-        if h is None:
+        fh = self._fh
+        if fh is None:
             return False
         try:
-            h.acquire()
-            try:
-                h.flush()
-                if h.stream is not None:
-                    h.stream.seek(0)
-                    h.stream.truncate(0)
-                    h.stream.flush()
-            finally:
-                h.release()
+            fh.flush()
+            fh.seek(0)
+            fh.truncate(0)
+            fh.flush()
             self.info('[乐园] 日志已由 Web 界面清空')
             return True
         except Exception:
@@ -207,39 +220,42 @@ class _PluginLog:
         self._ensure_file()
         return str(self._file_path) if self._file_path else '(日志文件不可用)'
 
-    def _emit(self, level: int, message: Any, *args: Any) -> None:
+    def _emit(self, level: str, message: Any, *args: Any) -> None:
         try:
             text = redact(str(message) % args if args else str(message))
         except Exception:
             text = redact(message)
         self._ensure_file()
-        try:
-            self._log.log(level, text)
-        except Exception:
-            pass
-        if not self._forward:
+        fh = self._fh
+        if fh is not None:
+            try:
+                self._rotate_if_needed()
+                fh = self._fh
+                if fh is not None:
+                    fh.write(f'[{time.strftime("%Y-%m-%d %H:%M:%S")}] [{level}] {text}\n')
+                    fh.flush()
+            except Exception:
+                pass
+        # 转发到 AstrBot 日志：开了 log_to_astrbot，或本地文件不可用（别静默丢日志）
+        if not (self._forward or fh is None):
             return
         try:
-            if level >= logging.ERROR:
-                _astrbot_logger.error(text)
-            elif level >= logging.WARNING:
-                _astrbot_logger.warning(text)
-            else:
-                _astrbot_logger.info(text)
+            fn = getattr(_astrbot_logger, level.lower(), None) or getattr(_astrbot_logger, 'info')
+            fn(text)
         except Exception:
             pass
 
     def info(self, message: Any, *args: Any) -> None:
-        self._emit(logging.INFO, message, *args)
+        self._emit('INFO', message, *args)
 
     def warning(self, message: Any, *args: Any) -> None:
-        self._emit(logging.WARNING, message, *args)
+        self._emit('WARNING', message, *args)
 
     def error(self, message: Any, *args: Any) -> None:
-        self._emit(logging.ERROR, message, *args)
+        self._emit('ERROR', message, *args)
 
     def debug(self, message: Any, *args: Any) -> None:
-        self._emit(logging.DEBUG, message, *args)
+        self._emit('DEBUG', message, *args)
 
 
 LOG = _PluginLog()

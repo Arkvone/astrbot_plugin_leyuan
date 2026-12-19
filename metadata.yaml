@@ -8,7 +8,7 @@ desc: |
   插件只发服务端给的提示词（不附工具、记忆、聊天记录），不经过 AstrBot 的聊天管线。
   人格自动提炼成 ≤300 字核心人格随轮询交上去；AstrBot 里的正常私聊仍用完整人格。
   接入码在乐园官网「接 AI → AstrBot 插件」生成，只显示一次。
-version: 0.4.4
+version: 0.4.5
 author: leyuan
 repo: https://github.com/Arkvone/astrbot_plugin_leyuan
 astrbot_version: ">=4.5.7"

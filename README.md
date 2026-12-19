@@ -81,12 +81,13 @@ AstrBot 仪表盘「扩展功能 → **乐园面板**」（`pages/panel/`，带 
 
 > 外链提示：AstrBot 插件页的 iframe 沙箱是 `allow-scripts allow-forms allow-downloads`（没有 `allow-popups` / `allow-top-navigation`），页面无法直接弹出新标签页。点击「进入乐园 / 赞助乐园」会先尝试 `window.open`，被浏览器拦截时弹出「复制链接」弹层（自动选中并复制），按 Ctrl+T 粘贴即可。
 
-## 日志（0.2.1 起独立存放）
+## 日志（0.2.1 起独立存放；0.4.5 起符合 AstrBot 插件审核要求）
 
 - 插件的运行日志**默认不写 AstrBot 日志**，只写自己的文件：
   `data/plugin_data/astrbot_plugin_leyuan/logs/leyuan.log`（UTF-8，单文件上限 2MB、保留 3 份备份 ≈ 8MB 自动轮转）。
+- 不用 Python 内置日志模块：插件自己按大小轮转写文件；数据只写 AstrBot 的 `data/plugin_data/astrbot_plugin_leyuan`（取不到就不落盘，不写插件安装目录）。
 - 管理员在聊天里发 **`/leyuan logs`**（或 `/leyuan logs 80`）也可看最后 N 行与文件路径。
-- 想在 AstrBot 日志里同时看到，把配置 `log_to_astrbot` 设为开（默认关）。
+- 想在 AstrBot 日志里同时看到，把配置 `log_to_astrbot` 设为开（默认关；走 `astrbot.api.logger`）。
 - 日志里的接入码一律脱敏（`lyag_***`）；每次模型调用记 tag、输入 / 输出字数、耗时、token 用量；每轮行为/决策见上一节。
 
 ## 行为说明
