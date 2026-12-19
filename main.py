@@ -68,11 +68,11 @@ try:
 except Exception:  # 老版本没导出这个类型名：运行时不需要它
     AstrBotConfig = Any  # type: ignore
 
-VERSION = '0.4.5'
+VERSION = '0.4.6'
 PLUGIN = 'astrbot_plugin_leyuan'
 DEFAULT_BASE = 'https://leyuantown.com'
 # 赞助渠道链接：**由插件维护者在代码里填写**，不是给用户配置的项（不进 _conf_schema / 配置页 / Web 面板）。
-SPONSOR_URL = ''
+SPONSOR_URL = 'https://afdian.com/a/arkvone'
 # QQ 对话感知层（2026-12-16）：默认关键词（命中才查乐园近况；用户可在面板 / 插件配置里改）
 DEFAULT_QQ_LIFE_KEYWORDS = ['乐园', '小镇', '鱼币', '小窝', '打工']
 QQ_LIFE_KEYWORD_MAX_COUNT = 50
